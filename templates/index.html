@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Status Dashboard</title>
+  <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-6">
+  <div class="max-w-3xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Service Status &amp; Latency Monitor</h1>
+        <p class="text-slate-400 text-sm">Containerized Python + Docker Health Check Dashboard</p>
+      </div>
+      <button onclick="loadStatus()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-medium text-sm">
+        Refresh Now
+      </button>
+    </div>
+
+    <div id="status-list" class="space-y-3">
+      <p class="text-slate-400">Checking services...</p>
+    </div>
+  </div>
+
+  <script>
+    async function loadStatus() {
+      const container = document.getElementById("status-list");
+      container.innerHTML = '<p class="text-slate-400">Pinging endpoints...</p>';
+      const res = await fetch("/api/status");
+      const data = await res.json();
+
+      container.innerHTML = data.services.map(s => {
+        const isOnline = s.status === "Online";
+        const badgeColor = isOnline ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" : "bg-rose-500/20 text-rose-400 border-rose-500/40";
+        const latencyText = s.latency_ms !== null ? `${s.latency_ms} ms` : "Timeout";
+
+        return `
+          <div class="bg-slate-800 border border-slate-700 rounded-lg p-4 flex justify-between items-center">
+            <div>
+              <h2 class="font-semibold text-lg">${s.name}</h2>
+              <p class="text-xs text-slate-400">${s.url}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <span class="text-sm text-slate-300 font-mono">${latencyText}</span>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold border ${badgeColor}">${s.status}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    loadStatus();
+  </script>
+</body>
+</html>
