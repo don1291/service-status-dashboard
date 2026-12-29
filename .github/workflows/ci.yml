@@ -1,0 +1,24 @@
+name: Docker Build & Health Check CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t service-status-dashboard:test .
+
+      - name: Run container and verify HTTP endpoint
+        run: |
+          docker run -d -p 5000:5000 --name test-app service-status-dashboard:test
+          sleep 3
+          curl --fail http://localhost:5000/api/status
+          docker stop test-app
